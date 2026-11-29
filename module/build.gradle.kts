@@ -11,7 +11,7 @@ keiyoushi {
     libVersion = "1.6"
 
     source {
-        baseUrl = "https://www.vogue.com"
+        baseUrl = "https://magazinelib.com"
         lang = "en"
     }
 }
