@@ -33,9 +33,11 @@ jobs:
           test -d fashionlib/module/src
           mkdir -p keiyoushi/src/en/fashionlib
           cp -R fashionlib/module/. keiyoushi/src/en/fashionlib/
-      - name: Build extension
+      - name: Format and build extension
         working-directory: keiyoushi
-        run: ./gradlew :src:en:fashionlib:assembleRelease --no-daemon
+        run: |
+          ./gradlew :src:en:fashionlib:spotlessApply --no-daemon
+          ./gradlew :src:en:fashionlib:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: FashionLib-apk
