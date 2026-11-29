@@ -24,10 +24,7 @@ import org.jsoup.nodes.Element
  * fetch or expose subscriber-only magazine PDFs or bypass publisher access.
  */
 @Source
-class FashionLib(
-    override val lang: String,
-    override val id: Long,
-) : KeiSource() {
+abstract class FashionLib : KeiSource() {
     override fun OkHttpClient.Builder.configureClient() = this
 
     override suspend fun getPopularManga(page: Int): MangasPage =
@@ -44,7 +41,7 @@ class FashionLib(
         }
         val document = client.get(url.addQueryParameter("page", page.toString()).build(), Fetch.DOCUMENT).asJsoup()
         val items = extractStories(document)
-        val mangas = items.distinctBy { it.url }.map { it.toManga() }
+        val mangas = items.distinctBy { it.absUrl("href") }.map { it.toManga() }
         return MangasPage(mangas, items.isNotEmpty() && page < 20)
     }
 
