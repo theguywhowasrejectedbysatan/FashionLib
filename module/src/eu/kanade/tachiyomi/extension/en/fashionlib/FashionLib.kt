@@ -24,7 +24,10 @@ import org.jsoup.nodes.Element
  * fetch or expose subscriber-only magazine PDFs or bypass publisher access.
  */
 @Source
-class FashionLib : KeiSource() {
+class FashionLib(
+    override val lang: String,
+    override val id: Long,
+) : KeiSource() {
     override fun OkHttpClient.Builder.configureClient() = this
 
     override suspend fun getPopularManga(page: Int): MangasPage =
