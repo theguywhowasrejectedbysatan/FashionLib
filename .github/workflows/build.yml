@@ -1,0 +1,44 @@
+name: Build FashionLib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "module/**"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fashionlib
+      - uses: actions/checkout@v4
+        with:
+          repository: keiyoushi/extensions-source
+          path: keiyoushi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: keiyoushi/**/*.gradle*
+      - name: Install FashionLib module
+        run: |
+          test -d fashionlib/module/src
+          mkdir -p keiyoushi/src/en/fashionlib
+          cp -R fashionlib/module/. keiyoushi/src/en/fashionlib/
+      - name: Build extension
+        working-directory: keiyoushi
+        run: ./gradlew :src:en:fashionlib:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FashionLib-apk
+          path: keiyoushi/src/en/fashionlib/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
