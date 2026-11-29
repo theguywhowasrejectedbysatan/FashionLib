@@ -34,27 +34,23 @@ abstract class FashionLib : KeiSource() {
         getSearchMangaList(page, "", FilterList())
 
     override suspend fun getSearchMangaList(page: Int, query: String, filters: FilterList): MangasPage {
-        val url = if (query.isBlank()) {
-            "$baseUrl/fashion".toHttpUrl().newBuilder()
-        } else {
-            "$baseUrl/search".toHttpUrl().newBuilder().addQueryParameter("q", query)
-        }
-        val document = client.get(url.addQueryParameter("page", page.toString()).build(), Fetch.DOCUMENT).asJsoup()
+        val url = "$baseUrl/magazine/".toHttpUrl()
+        val document = client.get(url, Fetch.DOCUMENT).asJsoup()
         val items = extractStories(document)
         val mangas = items.distinctBy { it.absUrl("href") }.map { item ->
             val manga = item.toManga()
             if (manga.thumbnail_url.isNullOrBlank()) {
                 runCatching {
-                    val storyUrl = (baseUrl + manga.url).toHttpUrl()
-                    val storyDocument = client.get(storyUrl, Fetch.DOCUMENT).asJsoup()
-                    manga.thumbnail_url = storyDocument.selectFirst("meta[property=og:image]")
+                    val issueUrl = (baseUrl + manga.url).toHttpUrl()
+                    val issueDocument = client.get(issueUrl, Fetch.DOCUMENT).asJsoup()
+                    manga.thumbnail_url = issueDocument.selectFirst("meta[property=og:image]")
                         ?.attr("content")
                         ?.takeIf { it.startsWith("https://") && isEditorialImage(it) }
                 }
             }
             manga
-        }
-        return MangasPage(mangas, items.isNotEmpty() && page < 20)
+        }.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
+        return MangasPage(mangas, false)
     }
 
     override suspend fun getMangaByUrl(url: HttpUrl): SManga? {
@@ -106,13 +102,12 @@ abstract class FashionLib : KeiSource() {
     }
 
     private fun extractStories(document: Document): List<Element> {
-        val selectors = listOf(
-            "a[href*=/article/]",
-            "a[href*=/fashion/]",
-            "a[href*=/runway/]",
-        )
-        return selectors.flatMap { document.select(it) }
-            .filter { it.selectFirst("img") != null || it.text().length > 18 }
+        return document.select("a[href*=/magazine/]")
+            .filter {
+                val path = it.absUrl("href").toHttpUrl().encodedPath.trimEnd('/')
+                path.substringAfterLast('/').isNotBlank() &&
+                    (it.selectFirst("img") != null || it.text().length > 5)
+            }
             .distinctBy { it.absUrl("href") }
     }
 
