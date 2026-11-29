@@ -112,11 +112,42 @@ abstract class FashionLib : KeiSource() {
             title = text().trim().ifBlank {
                 image?.attr("alt")?.takeIf(String::isNotBlank) ?: link.pathSegments.lastOrNull().orEmpty()
             }
-            thumbnail_url = image?.let {
-                it.absUrl("src").ifBlank { it.absUrl("data-src") }
-            }
+            thumbnail_url = image?.bestImageUrl()
+                ?: selectFirst("picture source")?.bestSourceUrl()
         }
     }
+
+    /** Vogue frequently lazy-loads card art; prefer real image URLs over placeholders. */
+    private fun Element.bestImageUrl(): String? {
+        val candidates = listOf(
+            attr("data-src"),
+            attr("data-lazy-src"),
+            attr("data-original"),
+            attr("data-image"),
+            attr("data-srcset").firstSrcsetUrl(),
+            attr("srcset").firstSrcsetUrl(),
+            attr("src"),
+        )
+        return candidates.asSequence()
+            .map { candidate ->
+                when {
+                    candidate.isBlank() -> ""
+                    candidate.startsWith("//") -> "https:$candidate"
+                    candidate.startsWith("http://") -> candidate.replaceFirst("http://", "https://")
+                    candidate.startsWith("https://") -> candidate
+                    else -> ""
+                }
+            }
+            .firstOrNull { it.startsWith("https://") && isEditorialImage(it) }
+    }
+
+    private fun Element.bestSourceUrl(): String? {
+        val candidate = attr("srcset").ifBlank { attr("src") }.firstSrcsetUrl()
+        return candidate.takeIf { it.startsWith("https://") && isEditorialImage(it) }
+    }
+
+    private fun String.firstSrcsetUrl(): String =
+        trim().split(",").firstOrNull()?.trim()?.substringBefore(" ") ?: ""
 
     private fun isEditorialImage(url: String): Boolean {
         val lower = url.lowercase()
