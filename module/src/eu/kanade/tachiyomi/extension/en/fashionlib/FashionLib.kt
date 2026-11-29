@@ -41,7 +41,19 @@ abstract class FashionLib : KeiSource() {
         }
         val document = client.get(url.addQueryParameter("page", page.toString()).build(), Fetch.DOCUMENT).asJsoup()
         val items = extractStories(document)
-        val mangas = items.distinctBy { it.absUrl("href") }.map { it.toManga() }
+        val mangas = items.distinctBy { it.absUrl("href") }.map { item ->
+            val manga = item.toManga()
+            if (manga.thumbnail_url.isNullOrBlank()) {
+                runCatching {
+                    val storyUrl = (baseUrl + manga.url).toHttpUrl()
+                    val storyDocument = client.get(storyUrl, Fetch.DOCUMENT).asJsoup()
+                    manga.thumbnail_url = storyDocument.selectFirst("meta[property=og:image]")
+                        ?.attr("content")
+                        ?.takeIf { it.startsWith("https://") && isEditorialImage(it) }
+                }
+            }
+            manga
+        }
         return MangasPage(mangas, items.isNotEmpty() && page < 20)
     }
 
