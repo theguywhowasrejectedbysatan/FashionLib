@@ -5,7 +5,7 @@ plugins {
 }
 
 keiyoushi {
-    name = "FashionLib"
+    name = "MagazineLib"
     versionCode = 1
     contentWarning = ContentWarning.SAFE
     libVersion = "1.6"
